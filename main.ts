@@ -55,6 +55,12 @@ const YM = 9.038950084254697;
 const RSD = 0.5321427786921447;
 const LOG_100K = Math.log(100000);
 
+// The grader hands the case over either as real /input and /output mounts
+// (server, docker driver) or through MAKEFUN_INPUT_DIR /
+// MAKEFUN_OUTPUT_DIR (grade-local's process driver): honour both.
+const INPUT_DIR = process.env.MAKEFUN_INPUT_DIR || "/input";
+const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+
 interface Game {
   id: string;
   visits: number;
@@ -198,7 +204,7 @@ function weekKind(games: Game[]): "viral" | "normal" | "quiet" | "nobo" {
 function main(): void {
   let inFile = "";
   try {
-    const names = readdirSync("/input")
+    const names = readdirSync(INPUT_DIR)
       .filter((f) => f.endsWith(".in"))
       .sort();
     if (names.length === 0) return;
@@ -207,10 +213,10 @@ function main(): void {
     return;
   }
   const id = basename(inFile, ".in");
-  const outPath = join("/output", id + ".out");
+  const outPath = join(OUTPUT_DIR, id + ".out");
   let ranked: string[] = [];
   try {
-    const snap = JSON.parse(readFileSync(join("/input", inFile), "utf8"));
+    const snap = JSON.parse(readFileSync(join(INPUT_DIR, inFile), "utf8"));
     const games: Game[] = Array.isArray(snap?.games) ? snap.games : [];
     const kind = weekKind(games);
     const limit = kind === "viral" ? 10 : kind === "normal" ? 6 : kind === "quiet" ? 3 : 0;
@@ -234,7 +240,7 @@ function main(): void {
     ranked = [];
   }
   try {
-    mkdirSync("/output", { recursive: true });
+    mkdirSync(OUTPUT_DIR, { recursive: true });
     writeFileSync(outPath, JSON.stringify({ ranked }) + "\n", "utf8");
   } catch {
     // Nothing else we can do; the grader reads the file if it exists.
